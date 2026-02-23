@@ -1,6 +1,406 @@
-@echo off
-:: Second Brain — Quick Launch
-:: Place this on your Desktop and double-click to open
-:: UPDATE THE PATH BELOW to match where you saved the HTML file
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>Second Brain — Capture</title>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0f1114;
+    --surface: #1a1d23;
+    --surface-hover: #22262e;
+    --border: #2a2e37;
+    --text: #e8e9ec;
+    --text-muted: #8b8f98;
+    --accent-work: #4a9eff;
+    --accent-home: #34d399;
+    --accent-personal: #f59e0b;
+    --accent-work-bg: rgba(74, 158, 255, 0.1);
+    --accent-home-bg: rgba(52, 211, 153, 0.1);
+    --accent-personal-bg: rgba(245, 158, 11, 0.1);
+    --priority-high: #ef4444;
+    --priority-med: #f59e0b;
+    --priority-low: #6b7280;
+    --recording: #ef4444;
+    --radius: 10px;
+    --mono: 'JetBrains Mono', monospace;
+    --sans: 'DM Sans', sans-serif;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: var(--sans);
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    min-height: 100dvh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 20px;
+    -webkit-font-smoothing: antialiased;
+  }
+  .app { width: 100%; max-width: 540px; display: flex; flex-direction: column; gap: 20px; }
+  .header { display: flex; align-items: center; justify-content: space-between; padding: 8px 0; border-bottom: 1px solid var(--border); margin-bottom: 4px; }
+  .header h1 { font-family: var(--mono); font-size: 18px; font-weight: 700; letter-spacing: -0.5px; }
+  .header h1 span { color: var(--text-muted); font-weight: 400; }
+  .status-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--priority-low); transition: background 0.3s; }
+  .status-dot.connected { background: var(--accent-home); }
+  .voice-section { display: flex; flex-direction: column; align-items: center; gap: 16px; padding: 28px 20px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); }
+  .mic-btn { width: 80px; height: 80px; border-radius: 50%; border: 2px solid var(--border); background: var(--surface-hover); cursor: pointer; display: flex; align-items: center; justify-content: center; transition: all 0.2s; }
+  .mic-btn:hover { border-color: var(--accent-work); background: rgba(74, 158, 255, 0.05); }
+  .mic-btn.recording { border-color: var(--recording); background: rgba(239, 68, 68, 0.1); animation: pulse-ring 1.5s ease-in-out infinite; }
+  @keyframes pulse-ring { 0%, 100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.3); } 50% { box-shadow: 0 0 0 14px rgba(239, 68, 68, 0); } }
+  .mic-btn svg { width: 32px; height: 32px; fill: var(--text-muted); transition: fill 0.2s; }
+  .mic-btn.recording svg { fill: var(--recording); }
+  .voice-hint { font-size: 13px; color: var(--text-muted); font-family: var(--mono); letter-spacing: 0.5px; }
+  .voice-hint.recording-text { color: var(--recording); }
+  .transcript-box { width: 100%; min-height: 60px; padding: 14px 16px; background: var(--bg); border: 1px solid var(--border); border-radius: 8px; color: var(--text); font-family: var(--sans); font-size: 15px; line-height: 1.5; resize: vertical; outline: none; transition: border-color 0.2s; }
+  .transcript-box:focus { border-color: var(--accent-work); }
+  .transcript-box::placeholder { color: var(--text-muted); }
+  .controls { display: flex; flex-direction: column; gap: 14px; }
+  .control-label { font-family: var(--mono); font-size: 11px; font-weight: 600; letter-spacing: 1px; text-transform: uppercase; color: var(--text-muted); margin-bottom: 6px; }
+  .btn-group { display: flex; gap: 6px; flex-wrap: wrap; }
+  .cat-btn { padding: 8px 16px; border-radius: 6px; border: 1px solid var(--border); background: var(--surface); color: var(--text-muted); font-family: var(--mono); font-size: 13px; font-weight: 600; cursor: pointer; transition: all 0.15s; user-select: none; -webkit-tap-highlight-color: transparent; }
+  .cat-btn:hover { border-color: var(--text-muted); color: var(--text); }
+  .cat-btn.active-work { background: var(--accent-work-bg); border-color: var(--accent-work); color: var(--accent-work); }
+  .cat-btn.active-home { background: var(--accent-home-bg); border-color: var(--accent-home); color: var(--accent-home); }
+  .cat-btn.active-personal { background: var(--accent-personal-bg); border-color: var(--accent-personal); color: var(--accent-personal); }
+  .priority-btn.active-high { background: rgba(239, 68, 68, 0.1); border-color: var(--priority-high); color: var(--priority-high); }
+  .priority-btn.active-med { background: rgba(245, 158, 11, 0.1); border-color: var(--priority-med); color: var(--priority-med); }
+  .priority-btn.active-low { background: rgba(107, 114, 128, 0.15); border-color: var(--priority-low); color: var(--text-muted); }
+  .submit-btn { width: 100%; padding: 14px 20px; border: none; border-radius: 8px; background: var(--accent-work); color: #fff; font-family: var(--mono); font-size: 14px; font-weight: 700; letter-spacing: 0.5px; cursor: pointer; transition: all 0.15s; text-transform: uppercase; }
+  .submit-btn:hover { background: #3b8bef; transform: translateY(-1px); }
+  .submit-btn:active { transform: translateY(0); }
+  .submit-btn:disabled { background: var(--surface-hover); color: var(--text-muted); cursor: not-allowed; transform: none; }
+  .toast { position: fixed; bottom: 30px; left: 50%; transform: translateX(-50%) translateY(100px); padding: 12px 24px; border-radius: 8px; font-family: var(--mono); font-size: 13px; font-weight: 600; z-index: 100; opacity: 0; transition: all 0.3s ease; white-space: nowrap; }
+  .toast.show { transform: translateX(-50%) translateY(0); opacity: 1; }
+  .toast.success { background: rgba(52, 211, 153, 0.15); border: 1px solid var(--accent-home); color: var(--accent-home); }
+  .toast.error { background: rgba(239, 68, 68, 0.15); border: 1px solid var(--priority-high); color: var(--priority-high); }
+  .recent-section { border-top: 1px solid var(--border); padding-top: 16px; }
+  .recent-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+  .recent-count { font-family: var(--mono); font-size: 11px; color: var(--text-muted); background: var(--surface); padding: 3px 8px; border-radius: 4px; }
+  .recent-item { display: flex; align-items: flex-start; gap: 10px; padding: 10px 12px; background: var(--surface); border: 1px solid var(--border); border-radius: 8px; margin-bottom: 6px; animation: fadeIn 0.3s ease; }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: translateY(0); } }
+  .recent-cat { font-family: var(--mono); font-size: 11px; font-weight: 700; padding: 2px 6px; border-radius: 3px; flex-shrink: 0; margin-top: 2px; }
+  .recent-cat.Work { background: var(--accent-work-bg); color: var(--accent-work); }
+  .recent-cat.Home { background: var(--accent-home-bg); color: var(--accent-home); }
+  .recent-cat.Personal { background: var(--accent-personal-bg); color: var(--accent-personal); }
+  .recent-text { font-size: 14px; line-height: 1.4; flex: 1; }
+  .recent-meta { font-family: var(--mono); font-size: 10px; color: var(--text-muted); margin-top: 2px; }
+  .recent-priority { width: 6px; height: 6px; border-radius: 50%; flex-shrink: 0; margin-top: 6px; }
+  .setup-banner { padding: 14px 16px; background: rgba(245, 158, 11, 0.08); border: 1px solid rgba(245, 158, 11, 0.3); border-radius: var(--radius); font-size: 13px; line-height: 1.5; color: var(--accent-personal); }
+  .setup-input-row { display: flex; gap: 8px; margin-top: 10px; }
+  .setup-input { flex: 1; padding: 8px 12px; background: var(--bg); border: 1px solid var(--border); border-radius: 6px; color: var(--text); font-family: var(--mono); font-size: 12px; outline: none; }
+  .setup-input:focus { border-color: var(--accent-personal); }
+  .setup-save-btn { padding: 8px 16px; background: var(--accent-personal); border: none; border-radius: 6px; color: #000; font-family: var(--mono); font-size: 12px; font-weight: 700; cursor: pointer; }
+  @media (max-width: 480px) { body { padding: 12px; } .mic-btn { width: 72px; height: 72px; } .voice-section { padding: 20px 16px; } .cat-btn { padding: 10px 14px; font-size: 14px; } }
+</style>
+</head>
+<body>
+<div class="app">
 
-start "" "C:\Program Files\Google\Chrome\Application\chrome.exe" --app="D:\Downloads\second-brain-capture (5).html"
+  <div class="header">
+    <h1>SECOND BRAIN <span>// capture</span></h1>
+    <div class="status-dot" id="statusDot" title="Not connected"></div>
+  </div>
+
+  <div class="setup-banner" id="setupBanner">
+    Paste your Google Apps Script Web App URL below to connect:
+    <div class="setup-input-row">
+      <input type="text" class="setup-input" id="endpointInput" placeholder="https://script.google.com/macros/s/...">
+      <button class="setup-save-btn" onclick="saveEndpoint()">SAVE</button>
+    </div>
+  </div>
+
+  <div class="voice-section">
+    <button class="mic-btn" id="micBtn" onclick="toggleRecording()">
+      <svg viewBox="0 0 24 24"><path d="M12 14c1.66 0 3-1.34 3-3V5c0-1.66-1.34-3-3-3S9 3.34 9 5v6c0 1.66 1.34 3 3 3zm-1-9c0-.55.45-1 1-1s1 .45 1 1v6c0 .55-.45 1-1 1s-1-.45-1-1V5z"/><path d="M17 11c0 2.76-2.24 5-5 5s-5-2.24-5-5H5c0 3.53 2.61 6.43 6 6.92V21h2v-3.08c3.39-.49 6-3.39 6-6.92h-2z"/></svg>
+    </button>
+    <div class="voice-hint" id="voiceHint">TAP TO SPEAK</div>
+    <textarea class="transcript-box" id="transcriptBox" placeholder="Speak or type your thought here..." rows="2"></textarea>
+  </div>
+
+  <div class="controls">
+
+    <div>
+      <div class="control-label">Category</div>
+      <div class="btn-group" id="catGroup">
+        <button class="cat-btn" data-cat="Work" onclick="selectCategory('Work', this)">Work</button>
+        <button class="cat-btn" data-cat="Home" onclick="selectCategory('Home', this)">Home</button>
+        <button class="cat-btn" data-cat="Personal" onclick="selectCategory('Personal', this)">Personal</button>
+      </div>
+    </div>
+
+    <div>
+      <div class="control-label">Sub-Category</div>
+      <div class="btn-group" id="subCatGroup">
+        <button class="cat-btn" data-sub="General" onclick="selectSubCat('General', this)">General</button>
+        <button class="cat-btn" data-sub="BSAI" onclick="selectSubCat('BSAI', this)">BSAI</button>
+        <button class="cat-btn" data-sub="Hilltop" onclick="selectSubCat('Hilltop', this)">Hilltop</button>
+        <button class="cat-btn" data-sub="RhinoVestors" onclick="selectSubCat('RhinoVestors', this)">RhinoVestors</button>
+        <button class="cat-btn" data-sub="Groceries" onclick="selectSubCat('Groceries', this)">Groceries</button>
+        <button class="cat-btn" data-sub="Health" onclick="selectSubCat('Health', this)">Health</button>
+      </div>
+    </div>
+
+    <div>
+      <div class="control-label">Input Source</div>
+      <div class="btn-group" id="sourceGroup">
+        <button class="cat-btn" data-src="Keyboard" onclick="selectSource('Keyboard', this)">⌨ Keyboard</button>
+        <button class="cat-btn" data-src="Voice" onclick="selectSource('Voice', this)">🎙 Voice</button>
+      </div>
+    </div>
+
+    <div>
+      <div class="control-label">Priority</div>
+      <div class="btn-group" id="priorityGroup">
+        <button class="cat-btn priority-btn" data-pri="High" onclick="selectPriority('High', this)">🔴 High</button>
+        <button class="cat-btn priority-btn" data-pri="Medium" onclick="selectPriority('Medium', this)">🟡 Medium</button>
+        <button class="cat-btn priority-btn" data-pri="Low" onclick="selectPriority('Low', this)">⚪ Low</button>
+      </div>
+    </div>
+
+  </div>
+
+  <button class="submit-btn" id="submitBtn" onclick="submitEntry()" disabled>CAPTURE →</button>
+
+  <div class="recent-section" id="recentSection" style="display:none;">
+    <div class="recent-header">
+      <div class="control-label" style="margin:0;">Recent Captures</div>
+      <div class="recent-count" id="recentCount">0</div>
+    </div>
+    <div id="recentList"></div>
+  </div>
+
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+  let state = {
+    category: null,
+    subCategory: null,
+    priority: null,
+    source: 'Keyboard',
+    isRecording: false,
+    recognition: null,
+    endpoint: null,
+    recentEntries: []
+  };
+
+  // Sub-category → Category auto-mapping
+  const subCatMap = {
+    'BSAI': 'Work',
+    'Hilltop': 'Work',
+    'RhinoVestors': 'Work',
+    'Groceries': 'Home',
+    'Health': 'Personal'
+    // General = no auto-map, user picks category
+  };
+
+  function init() {
+    state.endpoint = getStoredEndpoint();
+    if (state.endpoint) {
+      document.getElementById('setupBanner').style.display = 'none';
+      document.getElementById('statusDot').classList.add('connected');
+      document.getElementById('statusDot').title = 'Connected';
+    }
+    const stored = sessionStorage.getItem('sb_recent');
+    if (stored) { state.recentEntries = JSON.parse(stored); renderRecent(); }
+
+    if ('webkitSpeechRecognition' in window || 'SpeechRecognition' in window) {
+      const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+      state.recognition = new SR();
+      state.recognition.continuous = true;
+      state.recognition.interimResults = true;
+      state.recognition.lang = 'en-US';
+      let finalTranscript = '';
+      state.recognition.onresult = (e) => {
+        let interim = '';
+        for (let i = e.resultIndex; i < e.results.length; i++) {
+          if (e.results[i].isFinal) { finalTranscript += e.results[i][0].transcript + ' '; }
+          else { interim += e.results[i][0].transcript; }
+        }
+        document.getElementById('transcriptBox').value = finalTranscript + interim;
+        updateSubmitState();
+      };
+      state.recognition.onerror = (e) => {
+        stopRecording();
+        if (e.error === 'not-allowed') showToast('Microphone access denied.', 'error');
+      };
+      state.recognition.onend = () => { if (state.isRecording) { try { state.recognition.start(); } catch(e) {} } };
+    } else {
+      document.getElementById('micBtn').style.opacity = '0.3';
+      document.getElementById('voiceHint').textContent = 'VOICE NOT SUPPORTED';
+    }
+
+    document.getElementById('transcriptBox').addEventListener('input', updateSubmitState);
+  }
+
+  function toggleRecording() {
+    if (!state.recognition) { showToast('Voice not supported. Use Chrome.', 'error'); return; }
+    state.isRecording ? stopRecording() : startRecording();
+  }
+  function startRecording() {
+    state.isRecording = true;
+    document.getElementById('micBtn').classList.add('recording');
+    document.getElementById('voiceHint').textContent = 'LISTENING...';
+    document.getElementById('voiceHint').classList.add('recording-text');
+    try { state.recognition.start(); } catch(e) {}
+  }
+  function stopRecording() {
+    state.isRecording = false;
+    document.getElementById('micBtn').classList.remove('recording');
+    document.getElementById('voiceHint').textContent = 'TAP TO SPEAK';
+    document.getElementById('voiceHint').classList.remove('recording-text');
+    try { state.recognition.stop(); } catch(e) {}
+  }
+
+  function selectCategory(cat, btn) {
+    state.category = cat;
+    document.querySelectorAll('#catGroup .cat-btn').forEach(b => b.className = 'cat-btn');
+    const cls = { Work: 'active-work', Home: 'active-home', Personal: 'active-personal' };
+    btn.classList.add(cls[cat]);
+    updateSubmitState();
+  }
+
+  function selectSubCat(sub, btn) {
+    state.subCategory = sub;
+    document.querySelectorAll('#subCatGroup .cat-btn').forEach(b => b.className = 'cat-btn');
+
+    // Auto-fill category from mapping
+    if (subCatMap[sub]) {
+      state.category = subCatMap[sub];
+      document.querySelectorAll('#catGroup .cat-btn').forEach(b => b.className = 'cat-btn');
+      const catBtn = document.querySelector(`#catGroup [data-cat="${state.category}"]`);
+      const cls = { Work: 'active-work', Home: 'active-home', Personal: 'active-personal' };
+      if (catBtn) catBtn.classList.add(cls[state.category]);
+    }
+
+    // Color sub-cat button to match category
+    const cls = { Work: 'active-work', Home: 'active-home', Personal: 'active-personal' };
+    btn.classList.add(cls[state.category] || 'active-work');
+    updateSubmitState();
+  }
+
+  function selectSource(src, btn) {
+    state.source = src;
+    document.querySelectorAll('#sourceGroup .cat-btn').forEach(b => b.className = 'cat-btn');
+    btn.classList.add('active-work');
+  }
+
+  function selectPriority(pri, btn) {
+    state.priority = pri;
+    document.querySelectorAll('#priorityGroup .cat-btn').forEach(b => b.className = 'cat-btn priority-btn');
+    const cls = { High: 'active-high', Medium: 'active-med', Low: 'active-low' };
+    btn.classList.add(cls[pri]);
+    updateSubmitState();
+  }
+
+  function updateSubmitState() {
+    const hasText = document.getElementById('transcriptBox').value.trim().length > 0;
+    document.getElementById('submitBtn').disabled = !(hasText && state.category && state.priority);
+  }
+
+  async function submitEntry() {
+    const text = document.getElementById('transcriptBox').value.trim();
+    if (!text || !state.category || !state.priority) return;
+    if (state.isRecording) stopRecording();
+
+    const entry = {
+      timestamp: new Date().toISOString(),
+      category: state.category,
+      subCategory: state.subCategory || '',
+      item: text,
+      priority: state.priority,
+      source: state.source,
+      status: 'Open',
+      notes: ''
+    };
+
+    const btn = document.getElementById('submitBtn');
+    btn.textContent = 'SENDING...';
+    btn.disabled = true;
+    addToRecent(entry);
+
+    if (state.endpoint) {
+      try {
+        const params = new URLSearchParams({
+          timestamp: entry.timestamp, category: entry.category, subCategory: entry.subCategory,
+          item: entry.item, priority: entry.priority, source: entry.source, status: entry.status, notes: entry.notes
+        });
+        const url = state.endpoint + '?' + params.toString();
+        const script = document.createElement('script');
+        script.src = url + '&callback=captureCallback';
+        script.onerror = () => { const img = new Image(); img.src = url; };
+        document.head.appendChild(script);
+        setTimeout(() => { try { document.head.removeChild(script); } catch(e) {} }, 5000);
+        showToast('✓ Captured to Sheet', 'success');
+      } catch (err) {
+        showToast('Saved locally. Sheet sync failed.', 'error');
+      }
+    } else {
+      showToast('✓ Captured locally (no Sheet connected)', 'success');
+    }
+
+    document.getElementById('transcriptBox').value = '';
+    btn.textContent = 'CAPTURE →';
+    updateSubmitState();
+  }
+
+  function captureCallback(r) { console.log('Sheet response:', r); }
+
+  function addToRecent(entry) {
+    state.recentEntries.unshift(entry);
+    if (state.recentEntries.length > 20) state.recentEntries.pop();
+    sessionStorage.setItem('sb_recent', JSON.stringify(state.recentEntries));
+    renderRecent();
+  }
+
+  function renderRecent() {
+    const section = document.getElementById('recentSection');
+    const list = document.getElementById('recentList');
+    const count = document.getElementById('recentCount');
+    if (state.recentEntries.length === 0) { section.style.display = 'none'; return; }
+    section.style.display = 'block';
+    count.textContent = state.recentEntries.length;
+    list.innerHTML = state.recentEntries.slice(0, 10).map(e => {
+      const priColors = { High: '#ef4444', Medium: '#f59e0b', Low: '#6b7280' };
+      const time = new Date(e.timestamp).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
+      const subLabel = e.subCategory ? ` / ${e.subCategory}` : '';
+      return `<div class="recent-item">
+        <span class="recent-cat ${e.category}">${e.category}${subLabel}</span>
+        <div style="flex:1;"><div class="recent-text">${escapeHtml(e.item)}</div>
+        <div class="recent-meta">${time} · ${e.source} · ${e.priority}</div></div>
+        <div class="recent-priority" style="background:${priColors[e.priority]}"></div></div>`;
+    }).join('');
+  }
+
+  function getStoredEndpoint() { try { return localStorage.getItem('sb_endpoint'); } catch(e) { return null; } }
+
+  function saveEndpoint() {
+    const url = document.getElementById('endpointInput').value.trim();
+    if (!url.startsWith('https://script.google.com/')) { showToast('Invalid URL.', 'error'); return; }
+    try { localStorage.setItem('sb_endpoint', url); } catch(e) {}
+    state.endpoint = url;
+    document.getElementById('setupBanner').style.display = 'none';
+    document.getElementById('statusDot').classList.add('connected');
+    document.getElementById('statusDot').title = 'Connected';
+    showToast('✓ Connected to Google Sheet', 'success');
+  }
+
+  function showToast(msg, type) {
+    const t = document.getElementById('toast');
+    t.textContent = msg;
+    t.className = `toast ${type} show`;
+    setTimeout(() => { t.classList.remove('show'); }, 2800);
+  }
+
+  function escapeHtml(text) { const d = document.createElement('div'); d.textContent = text; return d.innerHTML; }
+
+  init();
+  document.querySelector('#sourceGroup [data-src="Keyboard"]').classList.add('active-work');
+</script>
+</body>
+</html>
